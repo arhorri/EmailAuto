@@ -1,0 +1,5 @@
+.env
+.venv/
+attachments/*.pdf
+__pycache__/
+*.pyc

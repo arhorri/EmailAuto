@@ -1,0 +1,30 @@
+# cv.md.example
+# Copy this file to cv.md and fill it in.
+# Paste a plain-text version of your CV here.
+# Convert PDFs with: pdftotext cv.pdf - | pbcopy
+# Remove graphics/tables that don't convert cleanly; keep all substantive content.
+
+## Education
+**[Degree], [Field]** — [University], [Year]
+Thesis: "[Title]" (supervisor: Prof. X)
+
+## Research Experience
+**[Role]** — [Lab / Institute], [Dates]
+- [What you did, what tools/methods, what outcome]
+
+**[Role]** — [Lab / Institute], [Dates]
+- [What you did]
+
+## Skills
+Languages: Python, C++, [...]
+Frameworks: PyTorch, [...]
+Tools: [...]
+
+## Publications / Preprints
+- [Author list]. "[Title]." [Venue, Year]. [optional: doi/link]
+
+## Awards & Scholarships
+- [Name], [Year]
+
+## Teaching
+- [Course], [Role], [Semester]

@@ -1,0 +1,32 @@
+# professor.md.example
+# Copy this file to professor.md (or a named file like prof_smith.md) and fill it in.
+# This file is read fresh for each professor — keep one file per professor.
+
+## Profile
+# Who is this professor? Paste their bio, lab page summary, research focus.
+# Include: institution, department, main research themes, lab name if any.
+# Example:
+# Prof. Jane Smith, MIT CSAIL. Her lab (the ??? group) works on [topic].
+# She focuses on [specific area]. Recent projects include [X, Y].
+
+[Paste profile info here]
+
+## Recent Papers
+# Paste titles, abstracts, or summaries of 1–3 recent papers you actually read.
+# Include enough detail that the AI knows what the papers are about.
+# Format doesn't matter — bullet points, copy-pasted abstracts, brief summaries all work.
+
+[Paste paper info here]
+
+## My Reaction
+# ⚠️  THIS IS THE MOST IMPORTANT SECTION.
+# Write 2–3 honest sentences about what genuinely interested you in a specific paper.
+# Be concrete: name the paper, name the idea, say why it connects to YOUR work or goals.
+# Without this, the email will sound generic regardless of how good the AI is.
+#
+# Bad:  "I found the work interesting and relevant to my research."
+# Good: "The way they reformulated X as a Y problem in Section 3 caught my attention
+#        because I ran into the same bottleneck in my thesis and never found a clean
+#        solution. I'm curious whether their approach generalises to the Z setting."
+
+[Write your honest reaction here]

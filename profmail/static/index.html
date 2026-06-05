@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProfMail — PhD Email Generator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232B7A78' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2'/%3E%3Cpath d='M2 4l10 9 10-9'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #FAFAF7;
+      --text:       #1A1A1A;
+      --accent:     #2B7A78;
+      --accent-dk:  #236360;
+      --border:     #E0DED8;
+      --prof-bg:    #F5F0E8;
+      --final-bg:   #F9F9F4;
+      --muted:      #6B6B6B;
+      --err-bg:     #FDEDEC;
+      --err-text:   #C0392B;
+      --red:        #C0392B;
+      --amber:      #D4A017;
+      --green:      #27AE60;
+      --sans:       'IBM Plex Sans', system-ui, sans-serif;
+      --mono:       'IBM Plex Mono', monospace;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-logo {
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 15px;
+      font-variant: small-caps;
+      letter-spacing: 0.06em;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-label { font-size: 12px; color: var(--muted); }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #C0BDB5;
+      transition: background 0.3s;
+      flex-shrink: 0;
+    }
+    .status-dot.ready { background: var(--green); }
+
+    /* ── GMAIL INDICATOR ── */
+    .gmail-indicator {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      position: relative;
+    }
+    .gmail-indicator.configured { color: #27AE60; }
+    .gmail-indicator.not-configured { color: var(--muted); cursor: pointer; }
+    .gmail-tooltip {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 10px 14px;
+      font-size: 12px;
+      width: 290px;
+      color: var(--text);
+      z-index: 30;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      line-height: 1.5;
+      white-space: normal;
+    }
+    .topbar-sep { color: var(--border); font-size: 14px; }
+
+    /* ── MAIN LAYOUT ── */
+    .main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+    .col-inputs {
+      width: 45%;
+      min-width: 300px;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .col-results {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    /* ── ACCORDION ── */
+    .accordion-section { border-bottom: 1px solid var(--border); }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 20px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .section-header:hover { background: rgba(0,0,0,0.025); }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+    .chevron { font-size: 11px; color: var(--muted); }
+
+    .section-body {
+      overflow: hidden;
+      transition: max-height 0.28s ease;
+    }
+    .section-body-inner { padding: 4px 20px 18px; }
+
+    .section-hint {
+      font-size: 12px;
+      color: var(--muted);
+      font-style: italic;
+      margin-bottom: 8px;
+    }
+
+    /* professor/tips tint */
+    .prof-section .section-body-inner { background: var(--prof-bg); }
+
+    textarea {
+      width: 100%;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      resize: vertical;
+      outline: none;
+      border-radius: 2px;
+    }
+    textarea:focus { border-color: var(--accent); }
+
+    /* ── EMAIL INPUT ── */
+    .email-input {
+      width: 100%;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      border-radius: 2px;
+    }
+    .email-input:focus { border-color: var(--accent); }
+
+    /* ── CV UPLOAD ── */
+    .cv-upload-area {
+      border: 2px dashed var(--border);
+      border-radius: 2px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--muted);
+      transition: border-color 0.15s, background 0.15s;
+      user-select: none;
+    }
+    .cv-upload-area:hover { border-color: var(--accent); }
+    .cv-upload-area.drag-over {
+      border: 2px solid var(--accent);
+      background: rgba(43,122,120,0.05);
+      color: var(--accent);
+    }
+    .cv-uploaded-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .cv-remove-btn {
+      margin-left: auto;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--red);
+      padding: 2px 6px;
+    }
+    .cv-remove-btn:hover { text-decoration: underline; }
+    .cv-upload-error { font-size: 12px; color: var(--err-text); margin-top: 6px; }
+
+    /* ── ACTION BAR ── */
+    .action-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      position: sticky;
+      bottom: 0;
+      background: var(--bg);
+      z-index: 5;
+    }
+    .save-confirm {
+      font-size: 12px;
+      color: var(--green);
+      font-weight: 500;
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 15px;
+      border-radius: 2px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: 1px solid var(--accent);
+    }
+    .btn-primary:not(:disabled):hover { background: var(--accent-dk); border-color: var(--accent-dk); }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+    .btn-secondary:not(:disabled):hover { background: rgba(43,122,120,0.07); }
+
+    .btn-copy {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      font-size: 12px;
+      padding: 5px 13px;
+    }
+    .btn-copy:hover { background: rgba(43,122,120,0.07); }
+
+    /* ── SPINNER ── */
+    .spinner {
+      display: inline-block;
+      width: 11px; height: 11px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+      flex-shrink: 0;
+    }
+    .btn-secondary .spinner, .btn-copy .spinner {
+      border-color: rgba(43,122,120,0.3);
+      border-top-color: var(--accent);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── UTILITIES ── */
+    .hidden { display: none !important; }
+    .muted  { color: var(--muted); font-size: 13px; }
+
+    /* ── ERROR BANNER ── */
+    .error-banner {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--err-bg);
+      border: 1px solid var(--err-text);
+      color: var(--err-text);
+      padding: 10px 14px;
+      border-radius: 2px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .error-banner button {
+      background: none; border: none; cursor: pointer;
+      color: var(--err-text); font-size: 15px; line-height: 1;
+      flex-shrink: 0; padding: 0;
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 72px 20px;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    /* ── SCORE BANNER ── */
+    .score-banner {
+      text-align: center;
+      padding: 26px 0 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .score-number {
+      font-family: var(--mono);
+      font-size: 56px;
+      font-weight: 600;
+      line-height: 1;
+    }
+    .score-denom { font-size: 26px; opacity: 0.55; }
+    .score-explanation {
+      margin-top: 10px;
+      font-size: 14px;
+      max-width: 400px;
+      margin-left: auto; margin-right: auto;
+    }
+    .score-disclaimer {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      font-style: italic;
+      max-width: 440px;
+      margin-left: auto; margin-right: auto;
+    }
+
+    /* ── BREAKDOWN ── */
+    .breakdown-section {
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      margin-bottom: 16px;
+    }
+    .breakdown-row {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .breakdown-row:last-child { border-bottom: none; }
+    .breakdown-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .breakdown-label { font-size: 13px; font-weight: 500; }
+    .breakdown-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid;
+      padding: 2px 7px;
+      border-radius: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .breakdown-expl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* ── COLLAPSIBLE RESULT SECTIONS ── */
+    .result-section {
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      margin-bottom: 12px;
+    }
+    .result-section-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 13px;
+      user-select: none;
+    }
+    .result-section-hdr:hover { background: rgba(0,0,0,0.025); }
+    .result-section .section-body { border-top: 1px solid var(--border); }
+    .result-section .section-body-inner { padding: 14px; }
+
+    .analysis-text {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* ── FINAL EMAIL ── */
+    .final-email-wrap {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      background: var(--final-bg);
+      border-radius: 2px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .final-email-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .email-subject {
+      font-weight: 600;
+      font-size: 14px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .email-body {
+      font-size: 14px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+    }
+    .copy-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── EDITABLE EMAIL ── */
+    .email-subject-edit {
+      flex: 1;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      outline: none;
+      background: transparent;
+      padding: 0;
+      color: var(--text);
+      min-width: 0;
+    }
+    .email-body-edit {
+      width: 100%;
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.8;
+      border: none;
+      outline: none;
+      background: transparent;
+      resize: none;
+      padding: 0;
+      color: var(--text);
+      overflow: hidden;
+      display: block;
+    }
+
+    /* ── SEND PANEL ── */
+    .send-panel {
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      margin-bottom: 16px;
+    }
+    .send-panel-header {
+      padding: 11px 14px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+    }
+    .send-panel-body { padding: 14px; }
+    .send-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .send-label { color: var(--muted); flex-shrink: 0; width: 28px; padding-top: 1px; }
+    .send-not-configured { font-size: 13px; color: var(--muted); font-style: italic; }
+    .send-buttons { display: flex; gap: 8px; margin-top: 12px; }
+    .send-banner {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 2px;
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .send-banner.success { background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7; }
+    .send-banner.error   { background: var(--err-bg); color: var(--err-text); border: 1px solid var(--err-text); }
+    .send-banner button  {
+      background: none; border: none; cursor: pointer;
+      font-size: 15px; line-height: 1; flex-shrink: 0; padding: 0; color: inherit;
+    }
+    .link-scroll { color: var(--accent); text-decoration: none; }
+    .link-scroll:hover { text-decoration: underline; }
+
+    /* ── HISTORY ── */
+    .history-list { display: flex; flex-direction: column; }
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 4px;
+      cursor: pointer;
+      border-radius: 2px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-item:hover { background: rgba(0,0,0,0.035); }
+    .history-name { font-family: var(--mono); font-size: 12px; }
+    .history-date { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+
+    /* ── MODAL (history viewer) ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.48);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .modal-header button {
+      background: none; border: none; cursor: pointer;
+      font-size: 17px; color: var(--muted); line-height: 1; padding: 0;
+    }
+    .modal-header button:hover { color: var(--text); }
+    .modal-body {
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.65;
+      padding: 18px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* ── CONFIRM MODAL ── */
+    .confirm-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.48);
+      z-index: 110;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .confirm-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      width: 100%;
+      max-width: 400px;
+      padding: 24px;
+    }
+    .confirm-msg { font-size: 14px; line-height: 1.6; margin-bottom: 20px; }
+    .confirm-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .main { flex-direction: column; overflow: visible; }
+      .col-inputs { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .col-results { padding: 16px; }
+    }
+    @media (max-width: 480px) {
+      .action-bar { flex-direction: column; }
+      .btn { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="topbar-logo">profmail</span>
+  <div class="topbar-right">
+    <span id="gmail-indicator" class="gmail-indicator hidden" onclick="toggleGmailTooltip()">
+      ✉ <span id="gmail-indicator-text"></span>
+      <span id="gmail-tooltip" class="gmail-tooltip hidden">Add GMAIL_ADDRESS and GMAIL_APP_PASSWORD to your .env file, then restart the server.</span>
+    </span>
+    <span id="topbar-sep" class="topbar-sep hidden">|</span>
+    <span id="status-label" class="status-label">inputs not loaded</span>
+    <span id="status-dot" class="status-dot"></span>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- LEFT: inputs -->
+  <div class="col-inputs">
+
+    <div class="accordion-section" id="sec-about">
+      <div class="section-header" onclick="toggleSection('sec-about')">
+        <span class="section-title">About Me</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="section-body-inner">
+          <p class="section-hint">Your background, education, interests — saved across sessions</p>
+          <textarea id="ta-about" rows="10" placeholder="I am a Master's student in computer science at…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion-section" id="sec-cv">
+      <div class="section-header" onclick="toggleSection('sec-cv')">
+        <span class="section-title">CV</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="section-body-inner">
+          <p class="section-hint">Paste your text CV — saved across sessions</p>
+          <textarea id="ta-cv" rows="10" placeholder="Education&#10;MSc Computer Science…&#10;&#10;Publications&#10;…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion-section" id="sec-template">
+      <div class="section-header" onclick="toggleSection('sec-template')">
+        <span class="section-title">Email Template</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="section-body-inner">
+          <p class="section-hint">Paste 1–2 emails you've written before so the AI matches your voice</p>
+          <textarea id="ta-template" rows="8" placeholder="Subject: …&#10;&#10;Hi [Name],&#10;&#10;I'm reaching out because…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion-section prof-section" id="sec-professor">
+      <div class="section-header" onclick="toggleSection('sec-professor')">
+        <span class="section-title">Professor</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="section-body-inner">
+          <p class="section-hint">Paste professor info with sections: ## Profile, ## Recent Papers, ## My Reaction</p>
+          <textarea id="ta-professor" rows="12" placeholder="## Profile&#10;Prof. Jane Smith, MIT CSAIL&#10;&#10;## Recent Papers&#10;…&#10;&#10;## My Reaction&#10;Reading her 2024 paper on…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion-section prof-section" id="sec-tips">
+      <div class="section-header" onclick="toggleSection('sec-tips')">
+        <span class="section-title">Tips</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="section-body-inner">
+          <p class="section-hint">Must-mention bullet points (optional)</p>
+          <textarea id="ta-tips" rows="4" placeholder="- Ask about funding availability&#10;- Mention start date: September 2026"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion-section prof-section" id="sec-prof-email">
+      <div class="section-header" onclick="toggleSection('sec-prof-email')">
+        <span class="section-title">Professor's Email Address</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="section-body-inner">
+          <input type="email" id="ta-prof-email" class="email-input" placeholder="professor@university.edu">
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion-section prof-section" id="sec-cv-attach">
+      <div class="section-header" onclick="toggleSection('sec-cv-attach')">
+        <span class="section-title">CV Attachment</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="section-body-inner">
+          <input type="file" id="cv-file-input" accept=".pdf" class="hidden" onchange="handleCvFileSelect(event)">
+          <div id="cv-upload-area" class="cv-upload-area"
+               onclick="document.getElementById('cv-file-input').click()"
+               ondragover="handleDragOver(event)"
+               ondragleave="handleDragLeave(event)"
+               ondrop="handleDrop(event)">
+            Drop PDF here or click to upload
+          </div>
+          <div id="cv-uploaded-row" class="cv-uploaded-row hidden">
+            📄 <span id="cv-filename">cv.pdf</span>&nbsp;<span id="cv-size" class="muted"></span>
+            <button class="cv-remove-btn" onclick="removeCv()">✕ Remove</button>
+          </div>
+          <div id="cv-upload-error" class="cv-upload-error hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button id="btn-save"     class="btn btn-secondary" onclick="saveStaticInputs()">Save My Info</button>
+      <span   id="save-confirm" class="save-confirm hidden">Saved!</span>
+      <button id="btn-analyze"  class="btn btn-secondary" onclick="generateEmail(true)">Analyze Fit Only</button>
+      <button id="btn-generate" class="btn btn-primary"   onclick="generateEmail(false)">Generate Email</button>
+    </div>
+
+  </div><!-- /col-inputs -->
+
+  <!-- RIGHT: results -->
+  <div class="col-results">
+
+    <div id="error-banner" class="error-banner hidden">
+      <span id="error-msg"></span>
+      <button onclick="document.getElementById('error-banner').classList.add('hidden')">✕</button>
+    </div>
+
+    <div id="empty-state" class="empty-state">
+      Fill in your info and a professor's details, then hit Generate Email.
+    </div>
+
+    <div id="results-content" class="hidden"></div>
+
+    <!-- History — always rendered, populated on load -->
+    <div class="result-section collapsed" id="res-history">
+      <div class="result-section-hdr" onclick="toggleSection('res-history')">
+        <span>Past Generations</span>
+        <span class="chevron">▸</span>
+      </div>
+      <div class="section-body" style="max-height:0">
+        <div class="section-body-inner">
+          <div id="history-list" class="history-list">
+            <span class="muted">Loading…</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /col-results -->
+
+</main>
+
+<!-- Send confirmation modal -->
+<div id="confirm-overlay" class="confirm-overlay hidden">
+  <div class="confirm-card">
+    <div id="confirm-msg" class="confirm-msg"></div>
+    <div class="confirm-buttons">
+      <button class="btn btn-secondary" onclick="confirmCancel()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmOk()">Yes, send</button>
+    </div>
+  </div>
+</div>
+
+<!-- History viewer modal -->
+<div id="modal" class="modal-overlay hidden" onclick="closeModal(event)">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span id="modal-title"></span>
+      <button onclick="document.getElementById('modal').classList.add('hidden')">✕</button>
+    </div>
+    <pre id="modal-body" class="modal-body"></pre>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+let _copyText        = '';
+let _gmailConfigured = false;
+let _cvUploaded      = false;
+let _cvSizeKb        = 0;
+let _confirmCallback = null;
+
+/* ── UTILITIES ──────────────────────────────────────────────────────────── */
+
+function escHtml(s) {
+  return (s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getScoreColor(n) {
+  if (n <= 3) return '#C0392B';
+  if (n <= 6) return '#D4A017';
+  return '#27AE60';
+}
+
+/* ── ACCORDION ───────────────────────────────────────────────────────────── */
+
+function toggleSection(id) {
+  const sec     = document.getElementById(id);
+  const body    = sec.querySelector('.section-body');
+  const chevron = sec.querySelector('.chevron');
+
+  if (sec.classList.contains('collapsed')) {
+    sec.classList.remove('collapsed');
+    chevron.textContent = '▾';
+    body.style.maxHeight = body.scrollHeight + 'px';
+    body.addEventListener('transitionend', function h() {
+      if (!sec.classList.contains('collapsed')) body.style.maxHeight = 'none';
+      body.removeEventListener('transitionend', h);
+    });
+  } else {
+    body.style.maxHeight = body.scrollHeight + 'px';
+    sec.classList.add('collapsed');
+    chevron.textContent = '▸';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      body.style.maxHeight = '0';
+    }));
+  }
+}
+
+/* ── STATUS DOT ─────────────────────────────────────────────────────────── */
+
+function updateStatusDot(aboutMe, cv, template) {
+  const dot   = document.getElementById('status-dot');
+  const label = document.getElementById('status-label');
+  if (aboutMe && cv && template) {
+    dot.classList.add('ready');
+    label.textContent = 'inputs saved';
+  } else {
+    dot.classList.remove('ready');
+    label.textContent = 'inputs not saved';
+  }
+}
+
+/* ── ERROR ───────────────────────────────────────────────────────────────── */
+
+function showError(msg) {
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('error-banner').classList.remove('hidden');
+}
+
+/* ── LOADING ─────────────────────────────────────────────────────────────── */
+
+function setLoading(on) {
+  const btnSave     = document.getElementById('btn-save');
+  const btnAnalyze  = document.getElementById('btn-analyze');
+  const btnGenerate = document.getElementById('btn-generate');
+
+  [btnSave, btnAnalyze, btnGenerate].forEach(b => { b.disabled = on; });
+
+  const btnSendNow   = document.getElementById('btn-send-now');
+  const btnSaveDraft = document.getElementById('btn-save-draft');
+  if (btnSendNow)   btnSendNow.disabled   = on;
+  if (btnSaveDraft) btnSaveDraft.disabled = on;
+
+  if (on) {
+    btnGenerate.innerHTML = '<span class="spinner"></span>Generating… (30–60s)';
+    btnAnalyze.innerHTML  = '<span class="spinner"></span>Analyzing…';
+    btnSave.innerHTML     = '<span class="spinner"></span>Save My Info';
+  } else {
+    btnGenerate.textContent = 'Generate Email';
+    btnAnalyze.textContent  = 'Analyze Fit Only';
+    btnSave.textContent     = 'Save My Info';
+  }
+}
+
+/* ── PARSING ─────────────────────────────────────────────────────────────── */
+
+function parseScoreFromAnalysis(text) {
+  // Handles: "Fit Score: 7/10", "## Fit Score: 7/10", "Fit Score: 7 / 10"
+  const m = text.match(/(?:##\s*)?Fit Score:\s*(\d+)\s*\/\s*10/i);
+  if (!m) return null;
+
+  const score = parseInt(m[1], 10);
+  const after = text.slice(m.index + m[0].length);
+  const lines = after.split('\n').map(l => l.trim()).filter(Boolean);
+
+  const explanation = lines.find(l => !l.startsWith('Note:') && !l.startsWith('#') && !l.startsWith('-')) || '';
+  const disclaimer  = lines.find(l => l.startsWith('Note:')) || '';
+
+  return { score, explanation, disclaimer };
+}
+
+function parseBreakdown(text) {
+  const sec = text.match(/##\s*Score Breakdown([\s\S]*?)(?=\n##|$)/i);
+  if (!sec) return [];
+
+  const results = [];
+  for (const line of sec[1].split('\n')) {
+    // "- Label: X/10 — sentence" (em-dash, en-dash, or hyphen-minus)
+    const m = line.match(/^[-•*]\s+(.+?):\s+(\d+)\s*\/\s*10\s*[—–\-]+\s*(.+)$/);
+    if (m) results.push({ label: m[1].trim(), score: parseInt(m[2], 10), expl: m[3].trim() });
+  }
+  return results;
+}
+
+function parseEmailParts(text) {
+  if (!text) return { subject: 'PhD Inquiry', body: '' };
+  const lines = text.trim().split('\n');
+  let subject = '', bodyStart = 0;
+
+  if (lines[0] && lines[0].toLowerCase().startsWith('subject:')) {
+    subject = lines[0].slice(8).trim();
+    bodyStart = 1;
+    while (bodyStart < lines.length && !lines[bodyStart].trim()) bodyStart++;
+  }
+  return {
+    subject: subject || 'PhD Inquiry',
+    body: lines.slice(bodyStart).join('\n').trim(),
+  };
+}
+
+/* ── CLIPBOARD ───────────────────────────────────────────────────────────── */
+
+function copyToClipboard() {
+  const btn = document.getElementById('btn-copy');
+  if (!btn) return;
+  const done = () => {
+    btn.textContent = 'Copied ✓';
+    setTimeout(() => { btn.textContent = 'Copy to Clipboard'; }, 2000);
+  };
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(_copyText).then(done).catch(() => fallbackCopy(done));
+  } else {
+    fallbackCopy(done);
+  }
+}
+
+function fallbackCopy(cb) {
+  const ta = document.createElement('textarea');
+  ta.value = _copyText;
+  ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  cb();
+}
+
+/* ── GMAIL STATUS INDICATOR ─────────────────────────────────────────────── */
+
+function loadGmailStatus() {
+  fetch('/api/gmail-status')
+    .then(r => r.json())
+    .then(d => {
+      _gmailConfigured = d.configured;
+      const indicator = document.getElementById('gmail-indicator');
+      const text      = document.getElementById('gmail-indicator-text');
+      const sep       = document.getElementById('topbar-sep');
+
+      indicator.classList.remove('hidden', 'configured', 'not-configured');
+      sep.classList.remove('hidden');
+
+      if (d.configured) {
+        indicator.classList.add('configured');
+        indicator.style.cursor = 'default';
+        text.textContent = 'Gmail connected';
+      } else {
+        indicator.classList.add('not-configured');
+        text.textContent = 'Gmail not set up';
+      }
+
+      // Refresh send panel if results are already showing
+      const panel = document.getElementById('send-panel');
+      if (panel) renderSendPanel();
+    })
+    .catch(() => {}); // non-fatal — server may not have gmail module
+}
+
+function toggleGmailTooltip() {
+  if (_gmailConfigured) return;
+  document.getElementById('gmail-tooltip').classList.toggle('hidden');
+}
+
+/* ── CV UPLOAD ───────────────────────────────────────────────────────────── */
+
+function loadCvStatus() {
+  fetch('/api/cv-status')
+    .then(r => r.json())
+    .then(d => updateCvUI(d))
+    .catch(() => {});
+}
+
+function updateCvUI(d) {
+  const uploadArea  = document.getElementById('cv-upload-area');
+  const uploadedRow = document.getElementById('cv-uploaded-row');
+  if (!uploadArea || !uploadedRow) return;
+
+  if (d.uploaded) {
+    uploadArea.classList.add('hidden');
+    uploadedRow.classList.remove('hidden');
+    document.getElementById('cv-size').textContent = `(${d.size_kb} KB)`;
+    _cvUploaded = true;
+    _cvSizeKb   = d.size_kb || 0;
+  } else {
+    uploadArea.classList.remove('hidden');
+    uploadArea.textContent = 'Drop PDF here or click to upload';
+    uploadArea.style.pointerEvents = '';
+    uploadedRow.classList.add('hidden');
+    _cvUploaded = false;
+    _cvSizeKb   = 0;
+  }
+
+  // Update attachment row in send panel if visible
+  const attachInfo = document.getElementById('send-attach-info');
+  if (attachInfo) {
+    attachInfo.innerHTML = _cvUploaded
+      ? `<span style="color:var(--green)">✓</span> 📄 cv.pdf will be attached`
+      : `No CV attached — <a href="#" class="link-scroll" onclick="scrollToCvUpload();return false">Upload one ↑</a>`;
+  }
+}
+
+function scrollToCvUpload() {
+  document.getElementById('sec-cv-attach').scrollIntoView({ behavior: 'smooth' });
+}
+
+function uploadCv(file) {
+  const uploadArea = document.getElementById('cv-upload-area');
+  const errorDiv   = document.getElementById('cv-upload-error');
+  errorDiv.classList.add('hidden');
+
+  if (!file.name.toLowerCase().endsWith('.pdf')) {
+    errorDiv.textContent = 'Only PDF files are accepted.';
+    errorDiv.classList.remove('hidden');
+    return;
+  }
+
+  uploadArea.textContent = 'Uploading…';
+  uploadArea.style.pointerEvents = 'none';
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  fetch('/api/upload-cv', { method: 'POST', body: formData })
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    .then(({ ok, d }) => {
+      if (!ok) {
+        errorDiv.textContent = d.detail || d.error || 'Upload failed.';
+        errorDiv.classList.remove('hidden');
+        updateCvUI({ uploaded: false });
+        return;
+      }
+      updateCvUI({ uploaded: true, filename: d.filename, size_kb: d.size_kb });
+    })
+    .catch(() => {
+      errorDiv.textContent = 'Upload failed. Is the server running?';
+      errorDiv.classList.remove('hidden');
+      updateCvUI({ uploaded: false });
+    });
+}
+
+function handleCvFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) uploadCv(file);
+  e.target.value = ''; // reset so same file can be re-selected
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('cv-upload-area').classList.add('drag-over');
+}
+
+function handleDragLeave(e) {
+  document.getElementById('cv-upload-area').classList.remove('drag-over');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('cv-upload-area').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) uploadCv(file);
+}
+
+function removeCv() {
+  fetch('/api/cv', { method: 'DELETE' })
+    .then(() => {
+      updateCvUI({ uploaded: false });
+      document.getElementById('cv-file-input').value = '';
+    })
+    .catch(() => {});
+}
+
+/* ── EDITABLE EMAIL ─────────────────────────────────────────────────────── */
+
+function autoResizeTextarea(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+
+function onEmailBodyEdit(el) {
+  autoResizeTextarea(el);
+  updateCopyText();
+}
+
+function onEmailSubjectEdit() {
+  updateCopyText();
+}
+
+function updateCopyText() {
+  const subjectEl = document.getElementById('email-subject-edit');
+  const bodyEl    = document.getElementById('email-body-edit');
+  if (!bodyEl) return;
+  const subject = subjectEl ? subjectEl.value.trim() : '';
+  const body    = bodyEl.value.trim();
+  _copyText = subject ? `Subject: ${subject}\n\n${body}` : body;
+}
+
+/* ── RENDER RESULTS ──────────────────────────────────────────────────────── */
+
+function renderResults(data) {
+  document.getElementById('empty-state').classList.add('hidden');
+  document.getElementById('error-banner').classList.add('hidden');
+
+  const scoreInfo  = parseScoreFromAnalysis(data.stage1 || '');
+  const breakdown  = parseBreakdown(data.stage1 || '');
+  const emailParts = parseEmailParts(data.final || data.stage3 || data.stage2 || '');
+
+  _copyText = emailParts.subject && emailParts.subject !== 'PhD Inquiry'
+    ? 'Subject: ' + emailParts.subject + '\n\n' + emailParts.body
+    : emailParts.body;
+
+  let html = '';
+
+  // Score banner
+  if (scoreInfo) {
+    const c = getScoreColor(scoreInfo.score);
+    html += `
+      <div class="score-banner">
+        <div class="score-number" style="color:${c}">${scoreInfo.score}<span class="score-denom">/10</span></div>
+        ${scoreInfo.explanation ? `<div class="score-explanation">${escHtml(scoreInfo.explanation)}</div>` : ''}
+        ${scoreInfo.disclaimer  ? `<div class="score-disclaimer">${escHtml(scoreInfo.disclaimer)}</div>` : ''}
+      </div>`;
+  }
+
+  // Breakdown
+  if (breakdown.length) {
+    html += '<div class="breakdown-section">';
+    for (const item of breakdown) {
+      const c = getScoreColor(item.score);
+      html += `
+        <div class="breakdown-row">
+          <div class="breakdown-label-row">
+            <span class="breakdown-label">${escHtml(item.label)}</span>
+            <span class="breakdown-badge" style="color:${c};border-color:${c}">${item.score}/10</span>
+          </div>
+          <div class="breakdown-expl">${escHtml(item.expl)}</div>
+        </div>`;
+    }
+    html += '</div>';
+  }
+
+  // Full fit analysis (collapsed)
+  if (data.stage1) {
+    html += `
+      <div class="result-section collapsed" id="res-fit">
+        <div class="result-section-hdr" onclick="toggleSection('res-fit')">
+          <span>Full Fit Analysis</span><span class="chevron">▸</span>
+        </div>
+        <div class="section-body" style="max-height:0">
+          <div class="section-body-inner">
+            <pre class="analysis-text">${escHtml(data.stage1)}</pre>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // Draft (collapsed) — only if humanize ran
+  if (data.stage2 && data.stage3) {
+    html += `
+      <div class="result-section collapsed" id="res-draft">
+        <div class="result-section-hdr" onclick="toggleSection('res-draft')">
+          <span>Draft Before Humanizing</span><span class="chevron">▸</span>
+        </div>
+        <div class="section-body" style="max-height:0">
+          <div class="section-body-inner">
+            <pre class="analysis-text">${escHtml(data.stage2)}</pre>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // Final email (editable)
+  if (emailParts.body) {
+    const hasSubject = emailParts.subject && emailParts.subject !== 'PhD Inquiry';
+    html += `
+      <div class="final-email-wrap">
+        <div class="final-email-label">Final Email</div>
+        ${hasSubject ? `
+        <div style="display:flex;align-items:center;gap:4px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--border)">
+          <span style="font-size:14px;font-weight:600;white-space:nowrap">Subject:</span>
+          <input id="email-subject-edit" class="email-subject-edit" type="text" value="${escHtml(emailParts.subject)}" oninput="onEmailSubjectEdit()">
+        </div>` : ''}
+        <textarea id="email-body-edit" class="email-body-edit" oninput="onEmailBodyEdit(this)">${escHtml(emailParts.body)}</textarea>
+        <div class="copy-bar">
+          <button id="btn-copy" class="btn btn-copy" onclick="copyToClipboard()">Copy to Clipboard</button>
+        </div>
+      </div>`;
+  }
+
+  document.getElementById('results-content').innerHTML = html;
+  document.getElementById('results-content').classList.remove('hidden');
+
+  // Size the editable textarea to its content
+  const bodyEdit = document.getElementById('email-body-edit');
+  if (bodyEdit) autoResizeTextarea(bodyEdit);
+
+  // Append send panel after the email (only if there's a final email to send)
+  if (emailParts.body) renderSendPanel();
+}
+
+/* ── SEND PANEL ──────────────────────────────────────────────────────────── */
+
+function renderSendPanel() {
+  // Remove stale panel if present
+  const existing = document.getElementById('send-panel');
+  if (existing) existing.remove();
+
+  const container = document.getElementById('results-content');
+  if (!container || container.classList.contains('hidden')) return;
+
+  const emailAddr = document.getElementById('ta-prof-email').value.trim();
+
+  let bodyHtml;
+  if (!_gmailConfigured) {
+    bodyHtml = `<p class="send-not-configured">To send emails directly, add Gmail credentials to your .env file.</p>`;
+  } else {
+    const toDisplay = emailAddr
+      ? escHtml(emailAddr)
+      : '<span style="color:var(--red)">Enter professor\'s email address in the left panel</span>';
+
+    const attachHtml = _cvUploaded
+      ? `<span style="color:var(--green)">✓</span> 📄 cv.pdf will be attached`
+      : `No CV attached — <a href="#" class="link-scroll" onclick="scrollToCvUpload();return false">Upload one ↑</a>`;
+
+    bodyHtml = `
+      <div class="send-row">
+        <span class="send-label">To:</span>
+        <span id="send-to-display">${toDisplay}</span>
+      </div>
+      <div class="send-row">
+        <span class="send-label"></span>
+        <span id="send-attach-info">${attachHtml}</span>
+      </div>
+      <div class="send-buttons">
+        <button id="btn-send-now"   class="btn btn-primary"   onclick="sendNow()">Send Now</button>
+        <button id="btn-save-draft" class="btn btn-secondary" onclick="saveDraft()">Save as Draft</button>
+      </div>
+      <div id="send-banner-area"></div>`;
+  }
+
+  container.insertAdjacentHTML('beforeend', `
+    <div class="send-panel" id="send-panel">
+      <div class="send-panel-header">Send Email</div>
+      <div class="send-panel-body">${bodyHtml}</div>
+    </div>`);
+}
+
+/* ── SEND EMAIL ──────────────────────────────────────────────────────────── */
+
+function sendNow() {
+  const emailAddr = document.getElementById('ta-prof-email').value.trim();
+  if (!emailAddr) {
+    showSendBanner('Please enter the professor\'s email address in the left panel.', true);
+    return;
+  }
+  document.getElementById('confirm-msg').textContent =
+    `Send this email to ${emailAddr} now?`;
+  _confirmCallback = () => doSendEmail('send');
+  document.getElementById('confirm-overlay').classList.remove('hidden');
+}
+
+function saveDraft() {
+  doSendEmail('draft');
+}
+
+function confirmOk() {
+  document.getElementById('confirm-overlay').classList.add('hidden');
+  if (_confirmCallback) { _confirmCallback(); _confirmCallback = null; }
+}
+
+function confirmCancel() {
+  document.getElementById('confirm-overlay').classList.add('hidden');
+  _confirmCallback = null;
+}
+
+function doSendEmail(mode) {
+  const emailAddr = document.getElementById('ta-prof-email').value.trim();
+  if (!emailAddr) {
+    showSendBanner('Please enter the professor\'s email address in the left panel.', true);
+    return;
+  }
+
+  const parts   = parseEmailParts(_copyText);
+  const subject = parts.subject || 'PhD Inquiry';
+  const body    = parts.body    || _copyText;
+
+  const btnSend  = document.getElementById('btn-send-now');
+  const btnDraft = document.getElementById('btn-save-draft');
+
+  if (btnSend) {
+    btnSend.disabled = true;
+    if (mode === 'send') btnSend.innerHTML = '<span class="spinner"></span>Sending…';
+  }
+  if (btnDraft) {
+    btnDraft.disabled = true;
+    if (mode === 'draft') btnDraft.innerHTML = '<span class="spinner"></span>Creating draft…';
+  }
+  document.getElementById('btn-generate').disabled = true;
+  document.getElementById('btn-analyze').disabled  = true;
+
+  fetch('/api/send-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to_address: emailAddr, subject, body, attach_cv: _cvUploaded, mode }),
+  })
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    .then(({ ok, d }) => {
+      if (!ok) {
+        showSendBanner(d.detail || d.error || 'Request failed.', true);
+      } else if (mode === 'send') {
+        showSendBanner(`✓ Email sent to ${escHtml(emailAddr)}`, false);
+      } else {
+        showSendBanner('✓ Draft created in Gmail. Open Gmail → Drafts to schedule send.', false);
+      }
+    })
+    .catch(() => showSendBanner('Could not connect to server.', true))
+    .finally(() => {
+      if (btnSend)  { btnSend.disabled  = false; btnSend.textContent  = 'Send Now'; }
+      if (btnDraft) { btnDraft.disabled = false; btnDraft.textContent = 'Save as Draft'; }
+      document.getElementById('btn-generate').disabled = false;
+      document.getElementById('btn-analyze').disabled  = false;
+    });
+}
+
+function showSendBanner(text, isError) {
+  const area = document.getElementById('send-banner-area');
+  if (!area) return;
+  area.innerHTML = `
+    <div class="send-banner ${isError ? 'error' : 'success'}">
+      <span>${isError ? escHtml(text) : text}</span>
+      <button onclick="this.parentElement.remove()">✕</button>
+    </div>`;
+}
+
+/* ── API: LOAD INPUTS ────────────────────────────────────────────────────── */
+
+function loadSavedInputs() {
+  fetch('/api/load-inputs')
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('ta-about').value    = d.about_me       || '';
+      document.getElementById('ta-cv').value       = d.cv             || '';
+      document.getElementById('ta-template').value = d.email_template || '';
+      document.getElementById('ta-professor').value= d.professor      || '';
+      document.getElementById('ta-tips').value     = d.tips           || '';
+      updateStatusDot(d.about_me, d.cv, d.email_template);
+    })
+    .catch(() => {
+      showError('Cannot connect to server. Is it running? Start with: uvicorn server:app --reload');
+    });
+}
+
+/* ── API: SAVE STATIC INPUTS ─────────────────────────────────────────────── */
+
+function saveStaticInputs() {
+  const body = {
+    about_me:       document.getElementById('ta-about').value,
+    cv:             document.getElementById('ta-cv').value,
+    email_template: document.getElementById('ta-template').value,
+  };
+
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true;
+
+  fetch('/api/save-inputs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+    .then(r => r.json())
+    .then(() => {
+      updateStatusDot(body.about_me, body.cv, body.email_template);
+      const conf = document.getElementById('save-confirm');
+      conf.classList.remove('hidden');
+      setTimeout(() => conf.classList.add('hidden'), 2000);
+    })
+    .catch(() => showError('Failed to save inputs. Is the server running?'))
+    .finally(() => { btn.disabled = false; });
+}
+
+/* ── API: GENERATE ───────────────────────────────────────────────────────── */
+
+function generateEmail(analyzeOnly) {
+  const about   = document.getElementById('ta-about').value.trim();
+  const cv      = document.getElementById('ta-cv').value.trim();
+  const prof    = document.getElementById('ta-professor').value.trim();
+
+  if (!about || !cv || !prof) {
+    showError('Please fill in About Me, CV, and Professor before generating.');
+    return;
+  }
+
+  const payload = {
+    about_me:       about,
+    cv,
+    email_template: document.getElementById('ta-template').value.trim(),
+    professor:      prof,
+    tips:           document.getElementById('ta-tips').value.trim(),
+    analyze_only:   analyzeOnly,
+    no_humanize:    false,
+  };
+
+  setLoading(true);
+  document.getElementById('error-banner').classList.add('hidden');
+
+  fetch('/api/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+    .then(r => {
+      if (!r.ok) return r.json().then(e => { throw new Error(e.error || `Server error ${r.status}`); });
+      return r.json();
+    })
+    .then(data => {
+      renderResults(data);
+      loadHistory();
+    })
+    .catch(err => {
+      if (err instanceof TypeError) {
+        showError('Cannot connect to server. Is it running? Start with: uvicorn server:app --reload');
+      } else {
+        showError(err.message);
+      }
+    })
+    .finally(() => setLoading(false));
+}
+
+/* ── HISTORY ─────────────────────────────────────────────────────────────── */
+
+function loadHistory() {
+  fetch('/api/outputs')
+    .then(r => r.json())
+    .then(d => {
+      const list = document.getElementById('history-list');
+      if (!d.files || !d.files.length) {
+        list.innerHTML = '<span class="muted">No past generations yet.</span>';
+        return;
+      }
+      list.innerHTML = '';
+      for (const f of d.files) {
+        const el = document.createElement('div');
+        el.className = 'history-item';
+        el.innerHTML = `
+          <span class="history-name">${escHtml(f.name.replace(/\.md$/, ''))}</span>
+          <span class="history-date">${escHtml(f.date)}</span>`;
+        el.addEventListener('click', () => loadHistoryItem(f.name));
+        list.appendChild(el);
+      }
+    })
+    .catch(() => {
+      document.getElementById('history-list').innerHTML =
+        '<span class="muted">Could not load history.</span>';
+    });
+}
+
+function loadHistoryItem(filename) {
+  fetch('/api/outputs/' + encodeURIComponent(filename))
+    .then(r => { if (!r.ok) throw new Error('not found'); return r.json(); })
+    .then(d => {
+      document.getElementById('modal-title').textContent = d.name;
+      document.getElementById('modal-body').textContent  = d.content;
+      document.getElementById('modal').classList.remove('hidden');
+    })
+    .catch(() => showError('Failed to load output file.'));
+}
+
+/* ── MODAL ───────────────────────────────────────────────────────────────── */
+
+function closeModal(e) {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.add('hidden');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.getElementById('modal').classList.add('hidden');
+    document.getElementById('confirm-overlay').classList.add('hidden');
+    _confirmCallback = null;
+  }
+});
+
+// Close gmail tooltip when clicking outside the indicator
+document.addEventListener('click', e => {
+  const indicator = document.getElementById('gmail-indicator');
+  const tooltip   = document.getElementById('gmail-tooltip');
+  if (indicator && tooltip && !indicator.contains(e.target)) {
+    tooltip.classList.add('hidden');
+  }
+});
+
+/* ── INIT ────────────────────────────────────────────────────────────────── */
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadSavedInputs();
+  loadHistory();
+  loadGmailStatus();
+  loadCvStatus();
+
+  // Clear professor email when professor textarea is emptied
+  document.getElementById('ta-professor').addEventListener('input', function () {
+    if (!this.value.trim()) document.getElementById('ta-prof-email').value = '';
+  });
+
+  // Keep "To:" display in send panel in sync with the email input
+  document.getElementById('ta-prof-email').addEventListener('input', function () {
+    const display = document.getElementById('send-to-display');
+    if (!display) return;
+    const val = this.value.trim();
+    display.innerHTML = val
+      ? escHtml(val)
+      : '<span style="color:var(--red)">Enter professor\'s email address in the left panel</span>';
+  });
+});
+</script>
+</body>
+</html>
